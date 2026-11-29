@@ -45,13 +45,16 @@ def prepare(board: pd.DataFrame) -> pd.DataFrame:
     df["issue_type"] = column(board, "Issue Type", "Task").replace(TYPE_MAP)
     df["project"] = column(board, "Project name", "Unknown")
     df["priority"] = column(board, "Priority", "Medium").map(PRIORITY_MAP).fillna(2)
-    df["desc_len"] = column(board, "Description", "").astype(str).str.len()
+    if "Description length" in board.columns:          # demo board: length only
+        df["desc_len"] = board["Description length"].fillna(0)
+    else:
+        df["desc_len"] = column(board, "Description", "").astype(str).str.len()
     df["title_len"] = df["title"].str.len()
 
     # Jira repeats the column for each component: Component/s, Component/s.1, ...
     comp_cols = [c for c in board.columns if c.startswith("Component")]
     comps = board[comp_cols].apply(
-        lambda row: [str(v) for v in row if pd.notna(v) and str(v).strip()], axis=1
+        lambda row: [str(v).strip() for v in row if pd.notna(v) and str(v).strip()], axis=1
     ) if comp_cols else pd.Series([[]] * len(board), index=board.index)
     df["main_component"] = comps.map(lambda c: c[0] if c else "none")
     df["n_components"] = comps.map(len)
@@ -92,6 +95,8 @@ def reasons(df, k=3):
 
 def predict_risk(board: pd.DataFrame) -> pd.DataFrame:
     """Score every ticket: risk_score, risk_level (Low/Medium/High), reasons."""
+    if "Issue Type" in board.columns:                  # epics group work; the model was
+        board = board[board["Issue Type"] != "Epic"]   # never trained on them
     df = prepare(board)
     df["risk_score"] = model.predict_proba(df)[:, 1]
     df["risk_level"] = pd.cut(df["risk_score"], [0, MEDIUM, HIGH, 1.0],

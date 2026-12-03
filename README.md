@@ -178,7 +178,4 @@ includes AI-specific risks, scope-change log). Communication and decisions are r
 - Bias and transparency: per-type fairness check, plain-language reasons for every flag, human review of
   every generated report.
 
-## Author
 
-Vishvaja Umasankar. AI/Data lead (data, model, evaluation), also covering project management and
-LLM integration after a documented scope change, for a MAI 104 team project.
